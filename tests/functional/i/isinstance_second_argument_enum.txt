@@ -1,0 +1,6 @@
+isinstance-second-argument-not-valid-type:45:0:45:20::Second argument of isinstance is not a type:INFERENCE
+isinstance-second-argument-not-valid-type:46:0:46:30::Second argument of isinstance is not a type:INFERENCE
+isinstance-second-argument-not-valid-type:47:0:47:28::Second argument of isinstance is not a type:INFERENCE
+isinstance-second-argument-not-valid-type:59:0:59:28::Second argument of isinstance is not a type:INFERENCE
+isinstance-second-argument-not-valid-type:63:0:63:21::Second argument of isinstance is not a type:INFERENCE
+isinstance-second-argument-not-valid-type:65:0:65:33::Second argument of isinstance is not a type:INFERENCE

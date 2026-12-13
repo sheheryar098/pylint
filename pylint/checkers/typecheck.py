@@ -880,6 +880,22 @@ def _is_c_extension(module_node: InferenceResult) -> bool:
     )
 
 
+def _is_inferred_functional_enum_class(inferred: astroid.Instance) -> bool:
+    """Whether ``inferred`` is astroid's model of a class built with ``Enum(...)``.
+
+    ``brain_namedtuple_enum.infer_enum`` synthesizes a ClassDef under
+    ``__astroid_synthetic`` whose *base* is the EnumMeta class node itself
+    (not a ``Name``), then returns an Instance of that class. At runtime
+    ``Enum(...)`` returns a class, which is a valid ``isinstance`` type.
+
+    A namedtuple instance is also an Instance of a synthetic class, but its
+    base is a ``Name`` of ``tuple``, so it is not treated as a type here.
+    """
+    if inferred.root().name != "__astroid_synthetic":
+        return False
+    return any(isinstance(base, nodes.ClassDef) for base in inferred.bases)
+
+
 def _is_invalid_isinstance_type(arg: nodes.NodeNG) -> bool:
     # Return True if we are sure that arg is not a type
     if isinstance(arg, nodes.BinOp) and arg.op == "|":
@@ -896,6 +912,8 @@ def _is_invalid_isinstance_type(arg: nodes.NodeNG) -> bool:
         case nodes.ClassDef():
             return False
         case astroid.Instance() if inferred.qname() == BUILTIN_TUPLE:
+            return False
+        case astroid.Instance() if _is_inferred_functional_enum_class(inferred):
             return False
         case bases.UnionType():
             return any(

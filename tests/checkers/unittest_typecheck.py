@@ -103,6 +103,88 @@ class TestTypeChecker(CheckerTestCase):
         with self.assertAddsMessages(message):
             self.checker.visit_attribute(node)
 
+    def test_functional_enum_is_valid_isinstance_type(self) -> None:
+        """Enum('Name', members) is a class, so it is a valid isinstance type."""
+        module = astroid.parse("""
+            from enum import Enum
+            from collections import namedtuple
+            Direction = Enum("Direction", ["NORTH", "SOUTH"])
+            Color = Enum("Color", "RED GREEN")
+            Status = Enum("Status", ("OK", "FAIL"))
+            Priority = Enum("Priority", {"LOW": 1, "HIGH": 2})
+            class Classic(Enum):
+                X = 1
+            class EnumMeta:
+                pass
+            user_meta = EnumMeta()
+            Point = namedtuple("Point", ["x", "y"])
+            pt = Point(1, 2)
+            isinstance(1, Direction)
+            isinstance(1, Color)
+            isinstance(1, Status)
+            isinstance(1, Priority)
+            isinstance(1, Classic)
+            isinstance(1, Classic.X)
+            isinstance(1, user_meta)
+            isinstance(1, pt)
+            isinstance(1, Point)
+            isinstance(1, 1)
+            isinstance(1, (Direction, int))
+            """)
+        calls = [
+            stmt.value
+            for stmt in module.body
+            if isinstance(stmt, astroid.nodes.Expr)
+            and isinstance(stmt.value, astroid.nodes.Call)
+        ]
+        expected_invalid = {
+            "Classic.X": True,
+            "user_meta": True,
+            "pt": True,
+            "1": True,
+            "Direction": False,
+            "Color": False,
+            "Status": False,
+            "Priority": False,
+            "Classic": False,
+            "Point": False,
+            "(Direction, int)": False,
+        }
+        for call in calls:
+            second = call.args[1]
+            key = second.as_string()
+            assert key in expected_invalid, key
+            assert (
+                typecheck._is_invalid_isinstance_type(second) is expected_invalid[key]
+            ), key
+
+    def test_inferred_functional_enum_class_helper(self) -> None:
+        """The helper accepts only astroid's synthetic Enum class objects."""
+        module = astroid.parse("""
+            from enum import Enum
+            from collections import namedtuple
+            Direction = Enum("Direction", ["NORTH", "SOUTH"])
+            class Classic(Enum):
+                X = 1
+            class EnumMeta:
+                pass
+            user_meta = EnumMeta()
+            Point = namedtuple("Point", ["x", "y"])
+            pt = Point(1, 2)
+            """)
+        direction = next(module.igetattr("Direction"))
+        classic_x = next(next(module.igetattr("Classic")).igetattr("X"))
+        user_meta = next(module.igetattr("user_meta"))
+        pt = next(module.igetattr("pt"))
+        assert isinstance(direction, astroid.Instance)
+        assert typecheck._is_inferred_functional_enum_class(direction) is True
+        assert isinstance(classic_x, astroid.Instance)
+        assert typecheck._is_inferred_functional_enum_class(classic_x) is False
+        assert isinstance(user_meta, astroid.Instance)
+        assert typecheck._is_inferred_functional_enum_class(user_meta) is False
+        assert isinstance(pt, astroid.Instance)
+        assert typecheck._is_inferred_functional_enum_class(pt) is False
+
 
 class TestTypeCheckerOnDecorators(CheckerTestCase):
     """Tests for pylint.checkers.typecheck on decorated functions."""
