@@ -1,0 +1,6 @@
+[MAIN]
+load-plugins=
+
+[MESSAGES CONTROL]
+disable=all
+enable=isinstance-second-argument-not-valid-type

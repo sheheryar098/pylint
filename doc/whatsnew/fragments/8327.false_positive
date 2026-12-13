@@ -1,0 +1,5 @@
+Fixed a false positive for :ref:`isinstance-second-argument-not-valid-type` when the
+second argument is a class created with the functional ``Enum`` API
+(``Enum('Name', members)``).
+
+Closes #8327
